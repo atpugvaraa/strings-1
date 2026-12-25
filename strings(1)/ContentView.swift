@@ -7,16 +7,43 @@
 //  https://x.com/atpugvaraa
 //
     
-
 import SwiftUI
+import AudioPickup
+import PerfectPitch
 
 struct ContentView: View {
+    @State private var access: Bool = false
+    @State private var mic = Microphone()
+    @State private var hertz: Float = 0
+    
     var body: some View {
         VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+            Text("Hertz = \(hertz)")
+                .font(.largeTitle)
+            
+            Text(closestString(hertz: hertz).name)
+                .font(.largeTitle)
+            
+            Text(advice(hertz: hertz))
+            
+            Button("Load") {
+                Task {
+                    access = await requestPermission()
+                    
+                    do {
+                        try mic.start { samples, sampleRate in
+                            if let result = picker(sampleRate: sampleRate, samples: samples) {
+                                Task { @MainActor in
+                                    hertz = result
+                                }
+                            }
+                        }
+                    } catch {
+                        print(error)
+                    }
+                }
+            }
+            .font(.largeTitle)
         }
         .padding()
     }
